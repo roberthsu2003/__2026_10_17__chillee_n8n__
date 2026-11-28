@@ -337,6 +337,244 @@
           "name": "Gmail account"
         }
       }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "🎉 報名成功！",
+        "completionMessage": "={{ $('整理報名資料').first().json['姓名'] }} 同學您好！\n\n恭喜您成功報名「{{ $('查詢活動剩餘名額').first().json['活動名稱'] }}」！\n\n報名確認信已寄送至：{{ $('整理報名資料').first().json.Email }}\n\n請記得查看電子郵件，並留意活動日期及地點。\n\n期待與您見面！",
+        "options": {}
+      },
+      "id": "f29a5a21-c4b5-45e9-98d3-b84e51355e3d",
+      "name": "報名成功畫面",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1472,
+        -32
+      ],
+      "webhookId": "d339a8b5-368b-41e8-a199-917cd7637c74"
+    },
+    {
+      "parameters": {
+        "formTitle": "取消社團活動報名",
+        "formDescription": "請輸入報名時使用的學號、Email，並選擇要取消的活動。系統會核對三項資料後才取消報名。",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "學號",
+              "placeholder": "請輸入報名時使用的學號",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "請輸入報名時使用的 Email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "取消活動",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "陽明山夜衝看星星"
+                  },
+                  {
+                    "option": "手沖咖啡入門體驗"
+                  },
+                  {
+                    "option": "街舞基礎 Breaking 課"
+                  },
+                  {
+                    "option": "桌遊之夜：狼人殺大會"
+                  },
+                  {
+                    "option": "淨灘志工：八里海岸"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "確認取消報名",
+          "path": "club-cancel-registration"
+        }
+      },
+      "id": "e89c49ee-ff7a-4409-9909-38d1329eea89",
+      "name": "取消報名表單",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        480
+      ],
+      "webhookId": "d0fd582a-2a60-4634-98a3-e6970a0269e1"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "社團活動",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "活動名稱",
+              "keyValue": "={{ $('取消報名表單').item.json['取消活動'] }}"
+            }
+          ]
+        }
+      },
+      "id": "35efddc1-f192-4e28-b6c0-9deb58502b0f",
+      "name": "查詢取消活動",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        256,
+        480
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "5T6MEix3dDxTHo8D",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "tableId": "社團報名",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "活動編號",
+              "keyValue": "={{ $('查詢取消活動').item.json['編號'] }}"
+            },
+            {
+              "keyName": "學號",
+              "keyValue": "={{ $('取消報名表單').item.json['學號'].trim().toUpperCase() }}"
+            },
+            {
+              "keyName": "電子郵件",
+              "keyValue": "={{ $('取消報名表單').item.json.Email.trim().toLowerCase() }}"
+            }
+          ]
+        }
+      },
+      "id": "1e761246-a7cc-403a-98e9-504d279f20a4",
+      "name": "核對報名資料",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        528,
+        480
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "5T6MEix3dDxTHo8D",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json['編號'] }}",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              },
+              "id": "30d83cbb-81f2-42e4-bf0d-d69d5216cf85"
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f968f4d4-1fbb-4616-b236-eb6fa0a95732",
+      "name": "找到符合的報名紀錄？",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        784,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "社團報名",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "編號",
+              "condition": "eq",
+              "keyValue": "={{ $('核對報名資料').item.json['編號'] }}"
+            }
+          ]
+        }
+      },
+      "id": "faa906fe-c9c8-47a4-b870-1062af8e0feb",
+      "name": "刪除報名紀錄",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        1040,
+        384
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "5T6MEix3dDxTHo8D",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "已成功取消報名",
+        "completionMessage": "您選擇的活動報名已成功取消。若您之後改變心意，歡迎重新填寫社團活動報名表。",
+        "options": {}
+      },
+      "id": "00545aba-9872-40ba-8cf3-1544fdaecbc9",
+      "name": "取消成功畫面",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1296,
+        384
+      ],
+      "webhookId": "3675df50-c9c6-4bcf-acfb-8b6eab40aa96"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "查無符合的報名紀錄",
+        "completionMessage": "找不到符合的報名資料，因此沒有刪除任何紀錄。請確認學號、Email，以及所選活動是否與原報名資料完全一致。",
+        "options": {}
+      },
+      "id": "8da5d408-bec5-4cc5-80ec-fef9c4ec28e4",
+      "name": "查無報名紀錄畫面",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1040,
+        624
+      ],
+      "webhookId": "274a15eb-4df3-45e1-b942-2f312c2ff679"
     }
   ],
   "connections": {
@@ -430,11 +668,98 @@
           }
         ]
       ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "報名成功畫面",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "取消報名表單": {
+      "main": [
+        [
+          {
+            "node": "查詢取消活動",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "查詢取消活動": {
+      "main": [
+        [
+          {
+            "node": "核對報名資料",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "核對報名資料": {
+      "main": [
+        [
+          {
+            "node": "找到符合的報名紀錄？",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "找到符合的報名紀錄？": {
+      "main": [
+        [
+          {
+            "node": "刪除報名紀錄",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "查無報名紀錄畫面",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "刪除報名紀錄": {
+      "main": [
+        [
+          {
+            "node": "取消成功畫面",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "pinData": {},
+  "pinData": {
+    "報名表單": [
+      {
+        "submittedAt": "2026-11-28T04:00:17.723Z",
+        "formMode": "mcp",
+        "姓名": "王小明（測試）",
+        "學號": "TEST0001",
+        "Email": "demo.student@example.com",
+        "系別": "資訊工程系（測試）",
+        "報名活動": "手沖咖啡入門體驗"
+      }
+    ]
+  },
   "meta": {
     "templateCredsSetupCompleted": true,
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
     "instanceId": "34a9b54f62417a818a10684adc5cbe744d94d6f1cefb2ce6025508b33f813b7a"
   }
 }
