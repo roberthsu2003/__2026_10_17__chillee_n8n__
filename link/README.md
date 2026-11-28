@@ -37,3 +37,8 @@ https://www.youtube.com/watch?v=PgIa99iU0nY
 https://www.youtube.com/watch?v=4XV7leMJeaQ
 
 ---
+
+## 2026_11_28_早上
+https://www.youtube.com/watch?v=DJlxkPThMl8
+
+---
