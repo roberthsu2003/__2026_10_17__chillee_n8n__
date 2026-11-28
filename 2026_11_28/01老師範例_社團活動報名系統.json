@@ -1,0 +1,739 @@
+{
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## 🎉 範例 01：社團活動報名系統\n\n**流程 A：報名**\n表單送出 ➔ 查剩餘名額 ➔ 檢查是否重複報名 ➔ 有名額才寫入 Supabase ➔ 寄確認信\n\n**流程 B：取消報名**\n表單送出 ➔ 找到活動 ➔ 刪除報名資料\n\n⚙️ 使用前：\n1. 在 Supabase 執行 `setup.sql`\n2. 所有 Supabase 節點選擇 **Supabase API** 憑證\n3. Gmail 節點選擇 **Gmail** 憑證",
+        "height": 380,
+        "width": 520
+      },
+      "id": "a002616a-ae4a-4a8f-882f-a8cb8e1e78a2",
+      "name": "說明",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -544,
+        -272
+      ]
+    },
+    {
+      "parameters": {
+        "content": "### 流程 B：取消報名",
+        "height": 420,
+        "width": 1500,
+        "color": 5
+      },
+      "id": "4a765792-a625-4935-a00e-8b2f2c16b628",
+      "name": "B",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -544,
+        816
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "🎉 社團活動報名",
+        "formDescription": "填寫資料後送出，系統會自動檢查名額並寄出確認信到您的 Email。",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "姓名",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "學號",
+              "placeholder": "例如 B11205001",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "placeholder": "報名確認信會寄到這裡",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "系級",
+              "placeholder": "例如 資訊工程系二年級"
+            },
+            {
+              "fieldLabel": "報名活動",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "陽明山夜衝看星星"
+                  },
+                  {
+                    "option": "手沖咖啡入門體驗"
+                  },
+                  {
+                    "option": "街舞基礎 Breaking 課"
+                  },
+                  {
+                    "option": "桌遊之夜：狼人殺大會"
+                  },
+                  {
+                    "option": "淨灘志工：八里海岸"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "送出報名"
+        }
+      },
+      "id": "a389c17f-d7a9-4bd1-8b49-35ccfe942a6a",
+      "name": "報名表單",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -352,
+        320
+      ],
+      "webhookId": "b5c58456-54d0-4aee-97eb-92dc5992beb3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7e1bcf0c-aa64-5975-b8dd-8f0e055aacad",
+              "name": "姓名",
+              "value": "={{ $json['姓名'].trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "60678c08-ddcd-5f67-aebb-f7e087763923",
+              "name": "學號",
+              "value": "={{ $json['學號'].trim().toUpperCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "11b24571-cc29-5002-81a4-9bdda2cb8260",
+              "name": "電子郵件",
+              "value": "={{ $json['Email'].trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "42e0d9b1-370e-5c8e-a006-79ac18e97804",
+              "name": "科系",
+              "value": "={{ $json['系級'] }}",
+              "type": "string"
+            },
+            {
+              "id": "bd0d7ce1-df06-546f-95fb-f67edcb562e1",
+              "name": "活動名稱",
+              "value": "={{ $json['報名活動'] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f88cb188-9273-4c58-98e2-1c3feaf5c669",
+      "name": "整理報名資料",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -128,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "=活動剩餘名額",
+        "limit": 1,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "=活動名稱",
+              "condition": "eq",
+              "keyValue": "={{ $json.活動名稱 }}"
+            }
+          ]
+        }
+      },
+      "id": "fe42ddb4-9394-40be-a9e0-ee42773f2495",
+      "name": "查詢活動剩餘名額",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        96,
+        320
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "5T6MEix3dDxTHo8D",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "社團報名",
+        "limit": 1,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "活動編號",
+              "condition": "eq",
+              "keyValue": "={{ $json.編號 }}"
+            },
+            {
+              "keyName": "電子郵件",
+              "condition": "eq",
+              "keyValue": "={{ $('整理報名資料').first().json.電子郵件 }}"
+            }
+          ]
+        }
+      },
+      "id": "8b3f5604-c177-4382-bd4b-76fe0d71e935",
+      "name": "查詢是否重複報名",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        304,
+        320
+      ],
+      "alwaysOutputData": true,
+      "credentials": {
+        "supabaseApi": {
+          "id": "5T6MEix3dDxTHo8D",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6733ef12-ebaa-5332-8acd-1d1fb765d989",
+              "leftValue": "={{ $json.編號 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "c8dd48e9-2ea9-437f-b363-a690d93763bf",
+      "name": "已經報名過？",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        528,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "您已經報名過囉！",
+        "completionMessage": "={{ $('整理報名資料').first().json.姓名 }} 同學，您已經報名過「{{ $('查詢活動剩餘名額').first().json.活動名稱 }}」，不需要重複報名。",
+        "options": {}
+      },
+      "id": "d5661adb-ac68-45c0-b104-c45725bf3ac0",
+      "name": "顯示：重複報名",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        752,
+        176
+      ],
+      "webhookId": "d4babd25-57e1-41d6-98c8-9574c9b706e4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7198f2d7-e109-5673-8fa0-fb298680d991",
+              "leftValue": "={{ $('查詢活動剩餘名額').first().json.剩餘名額 }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "d48f5203-2c8e-4bb0-9337-3eb6312357f5",
+      "name": "還有名額？",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        752,
+        448
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "社團報名",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "活動編號",
+              "fieldValue": "={{ $('查詢活動剩餘名額').first().json.編號 }}"
+            },
+            {
+              "fieldId": "姓名",
+              "fieldValue": "={{ $('整理報名資料').first().json.姓名 }}"
+            },
+            {
+              "fieldId": "學號",
+              "fieldValue": "={{ $('整理報名資料').first().json.學號 }}"
+            },
+            {
+              "fieldId": "電子郵件",
+              "fieldValue": "={{ $('整理報名資料').first().json.電子郵件 }}"
+            },
+            {
+              "fieldId": "科系",
+              "fieldValue": "={{ $('整理報名資料').first().json.科系 }}"
+            }
+          ]
+        }
+      },
+      "id": "fdec628f-b278-4cd3-84fc-fd0fc9be9d30",
+      "name": "新增報名資料",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        992,
+        336
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "5T6MEix3dDxTHo8D",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('整理報名資料').first().json.電子郵件 }}",
+        "subject": "=【報名成功】{{ $('查詢活動剩餘名額').first().json.活動名稱 }}",
+        "message": "=<div style=\"font-family:Arial,sans-serif;max-width:560px;margin:auto;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden\">\n  <div style=\"background:#4f46e5;color:#fff;padding:20px 24px\"><h2 style=\"margin:0\">🎉 報名成功！</h2></div>\n  <div style=\"padding:20px 24px;color:#111827;line-height:1.7\">\n    <p>{{ $('整理報名資料').first().json.姓名 }} 同學您好：</p>\n    <p>您已成功報名 <b>{{ $('查詢活動剩餘名額').first().json.主辦社團 }}</b> 舉辦的活動，資訊如下：</p>\n    <table style=\"border-collapse:collapse;width:100%\">\n      <tr><td style=\"padding:6px 0;color:#6b7280;width:90px\">活動</td><td><b>{{ $('查詢活動剩餘名額').first().json.活動名稱 }}</b></td></tr>\n      <tr><td style=\"padding:6px 0;color:#6b7280\">日期</td><td>{{ $('查詢活動剩餘名額').first().json.活動日期 }}</td></tr>\n      <tr><td style=\"padding:6px 0;color:#6b7280\">地點</td><td>{{ $('查詢活動剩餘名額').first().json.地點 }}</td></tr>\n      <tr><td style=\"padding:6px 0;color:#6b7280\">報名費</td><td>{{ $('查詢活動剩餘名額').first().json.報名費 > 0 ? $('查詢活動剩餘名額').first().json.報名費 + ' 元（活動當天現場繳交）' : '免費' }}</td></tr>\n      <tr><td style=\"padding:6px 0;color:#6b7280\">您是第</td><td>{{ $('查詢活動剩餘名額').first().json.已報名人數 + 1 }} 位報名者（名額 {{ $('查詢活動剩餘名額').first().json.名額上限 }} 人）</td></tr>\n    </table>\n    <p style=\"margin-top:16px\">如需取消，請填寫「取消報名」表單，把名額留給其他同學 🙏</p>\n  </div>\n</div>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b5b23a26-b026-4aca-97b7-61e7efbea1c0",
+      "name": "寄送報名確認信",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1216,
+        336
+      ],
+      "webhookId": "d85712a8-858d-43da-b1fd-d4153fce1ecc",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "P3YYcTdbHoQbm0qY",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "報名成功 🎉",
+        "completionMessage": "={{ $('整理報名資料').first().json.姓名 }} 同學，您已成功報名「{{ $('查詢活動剩餘名額').first().json.活動名稱 }}」！確認信已寄到 {{ $('整理報名資料').first().json.電子郵件 }}。",
+        "options": {}
+      },
+      "id": "620e857a-cf52-45e2-88b0-8dabceadef53",
+      "name": "顯示：報名成功",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        1424,
+        336
+      ],
+      "webhookId": "7295976d-331b-49ca-8b5c-1ce8224ea384"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "很抱歉，名額已滿 😢",
+        "completionMessage": "=「{{ $('查詢活動剩餘名額').first().json.活動名稱 }}」的 {{ $('查詢活動剩餘名額').first().json.名額上限 }} 個名額已經額滿，歡迎報名其他活動！",
+        "options": {}
+      },
+      "id": "278712d7-c047-460e-8cf1-b34011ea4c1d",
+      "name": "顯示：名額已滿",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        992,
+        576
+      ],
+      "webhookId": "3c65c48e-f083-455b-bd09-7bf53573795d"
+    },
+    {
+      "parameters": {
+        "formTitle": "取消活動報名",
+        "formDescription": "輸入報名時使用的 Email 並選擇活動，即可取消報名。",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Email",
+              "fieldType": "email",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "要取消的活動",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "陽明山夜衝看星星"
+                  },
+                  {
+                    "option": "手沖咖啡入門體驗"
+                  },
+                  {
+                    "option": "街舞基礎 Breaking 課"
+                  },
+                  {
+                    "option": "桌遊之夜：狼人殺大會"
+                  },
+                  {
+                    "option": "淨灘志工：八里海岸"
+                  }
+                ]
+              },
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "appendAttribution": false,
+          "buttonLabel": "確認取消"
+        }
+      },
+      "id": "2c2fac0e-9541-4a89-ae3a-ded6df059bab",
+      "name": "取消報名表單",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -352,
+        1008
+      ],
+      "webhookId": "b50be6a5-ffa4-48ae-bd3c-41e4291149ac"
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "tableId": "社團活動",
+        "limit": 1,
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "活動名稱",
+              "condition": "eq",
+              "keyValue": "={{ $json['要取消的活動'] }}"
+            }
+          ]
+        }
+      },
+      "id": "84a917f8-17a7-4cb8-b6ca-65a829929ce2",
+      "name": "查詢要取消的活動",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        -128,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "delete",
+        "tableId": "社團報名",
+        "matchType": "allFilters",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "活動編號",
+              "condition": "eq",
+              "keyValue": "={{ $json.編號 }}"
+            },
+            {
+              "keyName": "電子郵件",
+              "condition": "eq",
+              "keyValue": "={{ $('取消報名表單').first().json.Email.trim().toLowerCase() }}"
+            }
+          ]
+        }
+      },
+      "id": "01a1e6ac-cc25-43c4-8994-fe2a675b9245",
+      "name": "刪除報名資料",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        96,
+        1008
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6733ef12-ebaa-5332-8acd-1d1fb765d989",
+              "leftValue": "={{ $json.編號 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "number",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "d93512d0-c1e6-4283-ba46-6d60924b5b3c",
+      "name": "有刪除到資料？",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        304,
+        1008
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "已取消報名",
+        "completionMessage": "=您已取消「{{ $('查詢要取消的活動').first().json.活動名稱 }}」的報名，名額已釋出給其他同學。",
+        "options": {}
+      },
+      "id": "8cc6bcf8-3bf2-4000-8b88-33859e2dc665",
+      "name": "顯示：已取消",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        528,
+        896
+      ],
+      "webhookId": "4dd74628-6087-4e01-aba3-c8a66e8b72bd"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "查無報名資料",
+        "completionMessage": "=找不到 {{ $('取消報名表單').first().json.Email }} 報名「{{ $('查詢要取消的活動').first().json.活動名稱 }}」的紀錄，請確認 Email 是否正確。",
+        "options": {}
+      },
+      "id": "a7e678bb-b0fa-4af8-8c2a-23aa57b9980d",
+      "name": "顯示：查無報名",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        528,
+        1104
+      ],
+      "webhookId": "c6f20d1a-7057-4630-ba5f-c5653a9a38fb"
+    }
+  ],
+  "connections": {
+    "報名表單": {
+      "main": [
+        [
+          {
+            "node": "整理報名資料",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "整理報名資料": {
+      "main": [
+        [
+          {
+            "node": "查詢活動剩餘名額",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "查詢活動剩餘名額": {
+      "main": [
+        [
+          {
+            "node": "查詢是否重複報名",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "查詢是否重複報名": {
+      "main": [
+        [
+          {
+            "node": "已經報名過？",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "已經報名過？": {
+      "main": [
+        [
+          {
+            "node": "顯示：重複報名",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "還有名額？",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "還有名額？": {
+      "main": [
+        [
+          {
+            "node": "新增報名資料",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "顯示：名額已滿",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "新增報名資料": {
+      "main": [
+        [
+          {
+            "node": "寄送報名確認信",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "寄送報名確認信": {
+      "main": [
+        [
+          {
+            "node": "顯示：報名成功",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "取消報名表單": {
+      "main": [
+        [
+          {
+            "node": "查詢要取消的活動",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "查詢要取消的活動": {
+      "main": [
+        [
+          {
+            "node": "刪除報名資料",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "刪除報名資料": {
+      "main": [
+        [
+          {
+            "node": "有刪除到資料？",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "有刪除到資料？": {
+      "main": [
+        [
+          {
+            "node": "顯示：已取消",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "顯示：查無報名",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "instanceId": "34a9b54f62417a818a10684adc5cbe744d94d6f1cefb2ce6025508b33f813b7a"
+  }
+}
