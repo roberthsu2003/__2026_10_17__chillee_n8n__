@@ -1,0 +1,262 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -272,
+        -48
+      ],
+      "id": "6020afb4-bbf6-4399-ac4a-29e0d8559eb3",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-1",
+              "name": "inquiry_message",
+              "value": "我們公司想採購 50 套企業版授權，請問是否有專屬企業折扣？另外是否支援開立三聯式發票與簽訂年度維護合約？",
+              "type": "string"
+            },
+            {
+              "id": "field-2",
+              "name": "sender_email",
+              "value": "procurement@techcorp.com",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -80,
+        -48
+      ],
+      "id": "7ab5ff84-0fca-4b22-9641-ec3fe12a66c5",
+      "name": "模擬進線諮詢信件"
+    },
+    {
+      "parameters": {
+        "inputText": "={{ $json.inquiry_message }}",
+        "categories": {
+          "categories": [
+            {
+              "category": "sales_lead",
+              "description": "企業採購、商務合作、大量授權、專屬報價洽詢"
+            },
+            {
+              "category": "technical_support",
+              "description": "系統報錯、無法登入、API 串接異常、功能故障"
+            },
+            {
+              "category": "billing_issue",
+              "description": "退款申請、信用卡扣款失敗、發票更換"
+            },
+            {
+              "category": "general_inquiry",
+              "description": "其他一般常見問題、營業時間、門市地點"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textClassifier",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        -96
+      ],
+      "id": "04e33cc0-af99-45b2-855e-0cc37f70f0d1",
+      "name": "Text Classifier"
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        80,
+        160
+      ],
+      "id": "3769cbac-3735-4684-aaf5-fc4ed975335b",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "1lA9ItB910TFbDyM",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f1",
+              "name": "action",
+              "value": "=💼【商務商機】寄件人 {{ $json.sender_email }} 詢問大量授權採購，已自動建立 CRM 潛在客戶並通知業務代表！",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        464,
+        -256
+      ],
+      "id": "4674eeae-d1ea-4893-b696-68646c566f4f",
+      "name": "業務商機分支 (sales_lead)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f2",
+              "name": "action",
+              "value": "=🔧【技術支援】寄件人 {{ $json.sender_email }} 提報系統問題，已自動建立 Jira 工單並指派工程人員！",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        544,
+        -64
+      ],
+      "id": "e0e349c1-4356-4bb4-b556-10dc42ecbb09",
+      "name": "技術支援分支 (technical_support)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f3",
+              "name": "action",
+              "value": "=💳【帳務發票】寄件人 {{ $json.sender_email }} 詢問發票或退款事宜，已派送至財務部收件匣！",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        160
+      ],
+      "id": "5a659e66-b126-4a3a-b9ac-6f74e8105b1e",
+      "name": "帳務問題分支 (billing_issue)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f4",
+              "name": "action",
+              "value": "=💬【一般諮詢】寄件人 {{ $json.sender_email }} 提出一般諮詢，已自動發送常見問題 FAQ 手冊！",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        560,
+        384
+      ],
+      "id": "e94539e0-81b1-4b32-b12a-629f9ecb6656",
+      "name": "一般諮詢分支 (general_inquiry)"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "模擬進線諮詢信件",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "模擬進線諮詢信件": {
+      "main": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Text Classifier": {
+      "main": [
+        [
+          {
+            "node": "業務商機分支 (sales_lead)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "技術支援分支 (technical_support)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "帳務問題分支 (billing_issue)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "一般諮詢分支 (general_inquiry)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Text Classifier",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "34a9b54f62417a818a10684adc5cbe744d94d6f1cefb2ce6025508b33f813b7a"
+  }
+}
