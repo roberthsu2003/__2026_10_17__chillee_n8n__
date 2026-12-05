@@ -1,0 +1,271 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        -16
+      ],
+      "id": "454fba42-7909-4d58-8193-8fa63098571a",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-1",
+              "name": "raw_message",
+              "value": "您好！我是王小明（聯絡電話：0912-345-678），請幫我將商品送到「台北市信義區信義路五段7號8樓」。\n我想訂購：阿里山高山茶 2 盒（單價 600 元），以及日月潭紅茶 1 盒（單價 450 元）。請幫我開立統編 88889999，謝謝！",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -64,
+        -16
+      ],
+      "id": "baa08cab-691f-4963-889d-b8151d32fde9",
+      "name": "模擬自然語言訂購留言"
+    },
+    {
+      "parameters": {
+        "text": "={{ $json.raw_message }}",
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"customer_name\": { \"type\": \"string\", \"description\": \"顧客姓名\" },\n    \"phone\": { \"type\": \"string\", \"description\": \"聯絡電話\" },\n    \"shipping_address\": { \"type\": \"string\", \"description\": \"收件地址\" },\n    \"tax_id\": { \"type\": \"string\", \"description\": \"統一編號（若無則為空）\" },\n    \"order_items\": {\n      \"type\": \"array\",\n      \"items\": {\n        \"type\": \"object\",\n        \"properties\": {\n          \"item_name\": { \"type\": \"string\", \"description\": \"商品名稱\" },\n          \"quantity\": { \"type\": \"number\", \"description\": \"購買數量\" },\n          \"unit_price\": { \"type\": \"number\", \"description\": \"單價\" }\n        },\n        \"required\": [\"item_name\", \"quantity\"]\n      }\n    },\n    \"total_amount\": { \"type\": \"number\", \"description\": \"訂單預估總金額\" }\n  },\n  \"required\": [\"customer_name\", \"phone\", \"shipping_address\", \"order_items\"]\n}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.informationExtractor",
+      "typeVersion": 1.2,
+      "position": [
+        112,
+        -16
+      ],
+      "id": "41066a89-e8d7-45ce-a847-16cb8c224439",
+      "name": "Information Extractor"
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        112,
+        176
+      ],
+      "id": "a7124d07-f561-4761-9581-883351b9aa36",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "1lA9ItB910TFbDyM",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "const root = $json;\nconst payload = root.output && typeof root.output === 'object' && !Array.isArray(root.output)\n  ? root.output\n  : root;\n\nconst missing = [];\nfunction scan(value, path) {\n  if (value === undefined || value === null) {\n    missing.push(path);\n    return;\n  }\n  if (typeof value === 'string') {\n    if (value.trim() === '') missing.push(path);\n    return;\n  }\n  if (Array.isArray(value)) {\n    if (value.length === 0) {\n      missing.push(path);\n      return;\n    }\n    value.forEach((item, index) => scan(item, `${path}[${index}]`));\n    return;\n  }\n  if (typeof value === 'object') {\n    const entries = Object.entries(value);\n    if (entries.length === 0) {\n      missing.push(path);\n      return;\n    }\n    entries.forEach(([key, item]) => scan(item, path ? `${path}.${key}` : key));\n  }\n}\n\n// 強制檢查本工作流預期的主要欄位，包含 Information Extractor 可能漏掉的欄位。\nconst requiredFields = [\n  'customer_name',\n  'phone',\n  'shipping_address',\n  'tax_id',\n  'order_items',\n  'total_amount',\n];\nfor (const key of requiredFields) {\n  if (!(key in payload)) missing.push(key);\n}\n\n// 每筆商品都必須具備名稱、數量、單價。\nif (Array.isArray(payload.order_items)) {\n  payload.order_items.forEach((item, index) => {\n    for (const key of ['item_name', 'quantity', 'unit_price']) {\n      if (!item || typeof item !== 'object' || !(key in item)) {\n        missing.push(`order_items[${index}].${key}`);\n      }\n    }\n  });\n}\n\n// 逐層檢查所有實際輸出的 property；0 和 false 是有效值，不視為缺值。\nscan(payload, '');\nconst missingFields = [...new Set(missing)];\nreturn {\n  json: {\n    ...payload,\n    extracted_data: payload,\n    all_fields_filled: missingFields.length === 0,\n    missing_fields: missingFields,\n  },\n};"
+      },
+      "id": "e21e4f0e-45b5-4a91-b1d9-81f1e90e0201",
+      "name": "檢查所有欄位是否有值",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        400,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.all_fields_filled }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e21e4f0e-45b5-4a91-b1d9-81f1e90e0202",
+      "name": "所有欄位都有值？",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        560,
+        -16
+      ]
+    },
+    {
+      "parameters": {
+        "tableId": "自然語言訂單",
+        "fieldsUi": {
+          "fieldValues": [
+            {
+              "fieldId": "order_date",
+              "fieldValue": "={{ $now.setZone('Asia/Taipei').toISODate() }}"
+            },
+            {
+              "fieldId": "customer_name",
+              "fieldValue": "={{ $json.customer_name }}"
+            },
+            {
+              "fieldId": "phone",
+              "fieldValue": "={{ $json.phone }}"
+            },
+            {
+              "fieldId": "shipping_address",
+              "fieldValue": "={{ $json.shipping_address }}"
+            },
+            {
+              "fieldId": "tax_id",
+              "fieldValue": "={{ $json.tax_id }}"
+            },
+            {
+              "fieldId": "order_items",
+              "fieldValue": "={{ $json.order_items }}"
+            },
+            {
+              "fieldId": "total_amount",
+              "fieldValue": "={{ $json.total_amount }}"
+            },
+            {
+              "fieldId": "extracted_data",
+              "fieldValue": "={{ $json.extracted_data }}"
+            }
+          ]
+        }
+      },
+      "id": "e21e4f0e-45b5-4a91-b1d9-81f1e90e0203",
+      "name": "寫入 Supabase 訂單",
+      "type": "n8n-nodes-base.supabase",
+      "typeVersion": 1,
+      "position": [
+        800,
+        -128
+      ],
+      "credentials": {
+        "supabaseApi": {
+          "id": "5T6MEix3dDxTHo8D",
+          "name": "Supabase account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "return { json: { ...$json, validation_route: false } };"
+      },
+      "id": "e21e4f0e-45b5-4a91-b1d9-81f1e90e0204",
+      "name": "欄位不完整（false）",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        800,
+        112
+      ]
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "模擬自然語言訂購留言",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "模擬自然語言訂購留言": {
+      "main": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Information Extractor": {
+      "main": [
+        [
+          {
+            "node": "檢查所有欄位是否有值",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Information Extractor",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "檢查所有欄位是否有值": {
+      "main": [
+        [
+          {
+            "node": "所有欄位都有值？",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "所有欄位都有值？": {
+      "main": [
+        [
+          {
+            "node": "寫入 Supabase 訂單",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "欄位不完整（false）",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
+    "instanceId": "34a9b54f62417a818a10684adc5cbe744d94d6f1cefb2ce6025508b33f813b7a"
+  }
+}
