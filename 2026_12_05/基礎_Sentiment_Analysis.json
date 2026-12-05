@@ -1,0 +1,220 @@
+{
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -224,
+        -64
+      ],
+      "id": "112c4ca3-7ee9-4b3c-aaf5-953c51676566",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "field-1",
+              "name": "customer_name",
+              "value": "王小明",
+              "type": "string"
+            },
+            {
+              "id": "field-2",
+              "name": "order_id",
+              "value": "ORD-20260901-889",
+              "type": "string"
+            },
+            {
+              "id": "field-3",
+              "name": "review_text",
+              "value": "商品已經訂購一個星期，目前尚未收到出貨通知。想了解目前的訂單處理進度，以及預計送達的時間，麻煩客服協助確認，謝謝。",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -48,
+        -64
+      ],
+      "id": "ae6e67f7-8e14-4834-8c78-da59e45ac43f",
+      "name": "模擬顧客評論與客訴"
+    },
+    {
+      "parameters": {
+        "inputText": "=\n{{ $json.review_text }}\n",
+        "options": {
+          "includeDetailedResults": true
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.sentimentAnalysis",
+      "typeVersion": 1.1,
+      "position": [
+        128,
+        -80
+      ],
+      "id": "f97d2854-9058-4e93-b742-55386b4eabf5",
+      "name": "Sentiment Analysis"
+    },
+    {
+      "parameters": {
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        112,
+        128
+      ],
+      "id": "e49f69f1-56b2-436b-ac40-2995b4a9d404",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "1lA9ItB910TFbDyM",
+          "name": "OpenRouter account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-positive",
+              "name": "thank_message",
+              "value": "=💖【好評反饋】感謝顧客 {{ $json.customer_name }} 的肯定！訂單 {{ $json.order_id }} 滿意度極高，自動發放 9 折回購優惠券！",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        496,
+        -224
+      ],
+      "id": "6843aeb3-c52f-4820-8639-e141221c82e5",
+      "name": "好評感謝與發放回購券 (Positive)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-neutral",
+              "name": "log_message",
+              "value": "=📝【常規記錄】訂單 {{ $json.order_id }} 顧客 {{ $json.customer_name }} 留言情緒中立平穩，已記錄至客服資料庫備查。",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        512,
+        -32
+      ],
+      "id": "55e1dd81-39b9-45af-80a8-eeaa99978bfe",
+      "name": "記錄至一般常規日誌 (Neutral)"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "f-negative",
+              "name": "alert_message",
+              "value": "=🚨【緊急客訴警報】訂單 {{ $json.order_id }}（顧客：{{ $json.customer_name }}）收到強烈負面評論！\n內容：{{ $json.review_text }}\n情緒判定：{{ $json.sentimentAnalysis.category }} \n情緒強度指數(0~1):{{ $json.sentimentAnalysis.strength }}\n(信心指數(0~1): {{ $json.sentimentAnalysis.confidence}})",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        528,
+        176
+      ],
+      "id": "31b4c951-42c4-41b5-9d5e-9868bdf0bf0c",
+      "name": "發送緊急主管客訴警報 (Negative)"
+    }
+  ],
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "模擬顧客評論與客訴",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "模擬顧客評論與客訴": {
+      "main": [
+        [
+          {
+            "node": "Sentiment Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sentiment Analysis": {
+      "main": [
+        [
+          {
+            "node": "好評感謝與發放回購券 (Positive)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "記錄至一般常規日誌 (Neutral)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "發送緊急主管客訴警報 (Negative)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Sentiment Analysis",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "34a9b54f62417a818a10684adc5cbe744d94d6f1cefb2ce6025508b33f813b7a"
+  }
+}
