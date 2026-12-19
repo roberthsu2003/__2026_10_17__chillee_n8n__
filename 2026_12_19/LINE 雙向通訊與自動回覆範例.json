@@ -1,0 +1,350 @@
+{
+  "name": "LINE 雙向通訊與自動回覆範例",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "line-webhook",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.3,
+      "position": [
+        -128,
+        0
+      ],
+      "id": "43f1c3ff-f128-4bf1-89b8-ca71a534d55f",
+      "name": "Webhook",
+      "webhookId": "fac02b3d-c60e-494d-b9e4-e6457685c280"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\"status\": \"ok\", \"message\": \"我已經收到你的訊息\"}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        96,
+        0
+      ],
+      "id": "1c8b0cd5-ef4a-4679-9f9b-8074c048b2fa",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "// 解析 LINE Webhook Payload\nconst body = $input.first().json.body || {};\nconst events = body.events || [];\n\nif (events.length === 0) {\n  return [{\n    json: {\n      status: 'no_events',\n      note: '這通常是 LINE Webhook URL 驗證請求或無訊息事件',\n      rawBody: body,\n      receivedAt: new Date().toISOString()\n    }\n  }];\n}\n\nconst event = events[0];\nconst messageType = event.message?.type || '';\nconst userMessage = event.message?.text || '';\nconst replyToken = event.replyToken || '';\nconst userId = event.source?.userId || '';\nconst groupId = event.source?.groupId || '';\nconst eventType = event.type || '';\n\nreturn [{\n  json: {\n    status: 'ok',\n    eventType,\n    messageType,\n    userMessage,\n    replyToken,\n    userId,\n    groupId,\n    timestamp: event.timestamp,\n    receivedAt: new Date().toISOString()\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        32,
+        176
+      ],
+      "id": "a2ad42b8-1a08-4ebf-a65c-6a877276427a",
+      "name": "解析 LINE 訊息"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9be3f5bc-9662-4fb6-a4cd-d5f13400d785",
+              "leftValue": "={{ $json.messageType }}",
+              "rightValue": "=text",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        272,
+        176
+      ],
+      "id": "c4c61c5a-6a24-49b7-ba9e-f257bd5ba5b4",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.line.me/v2/bot/message/reply",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  \"replyToken\": $('解析 LINE 訊息').item.json.replyToken,\n  \"messages\": [\n    {\n      \"type\": \"text\",\n      \"text\": $json.response\n    }\n  ]\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1104,
+        160
+      ],
+      "id": "b18c7f4b-e8a2-4aeb-99cd-27aaa0d7613e",
+      "name": "呼叫 LINE Reply API",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "aMAAuatdg0mWZ8dS",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "reply-text-assignment",
+              "name": "chatInput",
+              "value": "={{ $json.userMessage }}",
+              "type": "string"
+            },
+            {
+              "id": "reply-token-assignment",
+              "name": "replyToken",
+              "value": "={{ $json.replyToken }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        512,
+        128
+      ],
+      "id": "c1232e9d-7fe4-4e66-b77b-e4a61e99c4ec",
+      "name": "準備回覆內容"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.chatInput }}",
+        "options": {
+          "systemPromptTemplate": "你是台灣聯合銀行的信用卡客服專員，請嚴格根據下方檢索到的《信用卡權益說明》段落，以清晰親切的繁體中文回答卡友問題。\n\n規則：\n1. 只依據提供的規章條文回答，明確列出金額、比例、天數與條件。\n2. 若規章段落中沒有提到該資訊，請誠實回覆：「目前信用卡權益說明中未載明這項資訊，建議撥打 24 小時客服專線 02-8888-9999 洽詢。」不可自行猜測或編造。\n\n參考規章段落：\n{context}"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainRetrievalQa",
+      "typeVersion": 1.7,
+      "position": [
+        752,
+        176
+      ],
+      "id": "75f58fe7-196e-4727-a997-4227b7282474",
+      "name": "Question and Answer Chain"
+    },
+    {
+      "parameters": {
+        "topK": 5
+      },
+      "type": "@n8n/n8n-nodes-langchain.retrieverVectorStore",
+      "typeVersion": 1,
+      "position": [
+        832,
+        528
+      ],
+      "id": "e64992b4-f06a-47e5-960d-a5ce8fc859c2",
+      "name": "Vector Store Retriever"
+    },
+    {
+      "parameters": {
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "credit-card",
+          "mode": "list",
+          "cachedResultName": "credit-card"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "typeVersion": 1.4,
+      "position": [
+        784,
+        720
+      ],
+      "id": "5792c4ef-ebc6-468d-964f-23315226db0c",
+      "name": "Qdrant Vector Store（查詢 credit-card）",
+      "credentials": {
+        "qdrantApi": {
+          "id": "vTrUkJVjFVrSuGWv",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        768,
+        864
+      ],
+      "id": "d28c0541-319d-4292-a660-79da91253a9c",
+      "name": "Embeddings Google Gemini（查詢）",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "h6DqqHFoOzsndTWw",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "thinkingmachines/inkling-2-mini",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenRouter",
+      "typeVersion": 1,
+      "position": [
+        656,
+        512
+      ],
+      "id": "b779a9d5-2b8e-4b5d-9559-adef42a95c00",
+      "name": "OpenRouter Chat Model",
+      "credentials": {
+        "openRouterApi": {
+          "id": "1lA9ItB910TFbDyM",
+          "name": "OpenRouter account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "解析 LINE 訊息",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "解析 LINE 訊息": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "準備回覆內容",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "準備回覆內容": {
+      "main": [
+        [
+          {
+            "node": "Question and Answer Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Question and Answer Chain": {
+      "main": [
+        [
+          {
+            "node": "呼叫 LINE Reply API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Vector Store Retriever": {
+      "ai_retriever": [
+        [
+          {
+            "node": "Question and Answer Chain",
+            "type": "ai_retriever",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Qdrant Vector Store（查詢 credit-card）": {
+      "ai_vectorStore": [
+        [
+          {
+            "node": "Vector Store Retriever",
+            "type": "ai_vectorStore",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini（查詢）": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Qdrant Vector Store（查詢 credit-card）",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenRouter Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Question and Answer Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": true
+  },
+  "versionId": "d3833e6b-dbf2-4e8b-9d2d-59ffdc315102",
+  "meta": {
+    "instanceId": "34a9b54f62417a818a10684adc5cbe744d94d6f1cefb2ce6025508b33f813b7a"
+  },
+  "nodeGroups": [],
+  "id": "k83mgUWuA4pXNdKi",
+  "tags": []
+}
