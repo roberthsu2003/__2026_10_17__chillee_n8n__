@@ -66,4 +66,7 @@ https://www.youtube.com/watch?v=C50ZKMLUTpM
 ## 2026_12_19_早上
 https://www.youtube.com/watch?v=rQBR2lDvDao
 
+## 2026_12_19_下午
+https://www.youtube.com/watch?v=AwpmXGFMHgg
+
 ---
