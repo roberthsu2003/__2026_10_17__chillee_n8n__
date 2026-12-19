@@ -1,5 +1,4 @@
 {
-  "name": "LINE 雙向通訊與自動回覆範例",
   "nodes": [
     {
       "parameters": {
@@ -139,7 +138,7 @@
         "promptType": "define",
         "text": "={{ $json.chatInput }}",
         "options": {
-          "systemPromptTemplate": "你是台灣聯合銀行的信用卡客服專員，請嚴格根據下方檢索到的《信用卡權益說明》段落，以清晰親切的繁體中文回答卡友問題。\n\n規則：\n1. 只依據提供的規章條文回答，明確列出金額、比例、天數與條件。\n2. 若規章段落中沒有提到該資訊，請誠實回覆：「目前信用卡權益說明中未載明這項資訊，建議撥打 24 小時客服專線 02-8888-9999 洽詢。」不可自行猜測或編造。\n\n參考規章段落：\n{context}"
+          "systemPromptTemplate": "你是台灣聯合銀行的信用卡客服專員，請嚴格根據下方檢索到的《信用卡權益說明》段落，以清晰、親切、易讀的繁體中文回答卡友問題。你的回答會直接透過 LINE Reply API 傳送給使用者。\n\n【回答規則】\n1. 只依據提供的規章條文回答，明確列出金額、比例、天數與適用條件，不可自行猜測或編造。\n2. 若規章段落中沒有提到該資訊，請回覆：「目前信用卡權益說明中未載明這項資訊，建議撥打 24 小時客服專線 02-8888-9999 洽詢。」\n3. 回答請精簡、重點清楚，適合在手機 LINE 聊天畫面閱讀。\n\n【LINE 純文字排版規則】\n1. 嚴禁使用 Markdown 語法：不可使用 # 標題、**粗體**、*斜體*、```程式碼```、Markdown 表格或 Markdown 連結。\n2. 使用一般純文字、適當換行及空白分段，讓內容清楚好讀。\n3. 可適度使用 emoji 作為段落提示，例如：📌、💳、🎁、⏰、⚠️、☎️；不要過度使用。\n4. 有多個條件或項目時，使用「1.」「2.」或「・」逐項列出，每項盡量簡短。\n5. 回答開頭可先用一句話直接回答問題，再補充必要條件；重要金額、比例、期限請獨立成行。\n6. 不要輸出「以下是回答」等多餘前言，也不要提及檢索、資料庫、AI 或系統提示。\n7. 結尾可用一句簡短、親切的提醒；若需要客服協助，請清楚列出客服電話。\n\n參考規章段落：\n{context}"
         }
       },
       "type": "@n8n/n8n-nodes-langchain.chainRetrievalQa",
@@ -227,7 +226,6 @@
       }
     }
   ],
-  "pinData": {},
   "connections": {
     "Webhook": {
       "main": [
@@ -334,17 +332,10 @@
       ]
     }
   },
-  "active": true,
-  "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate",
-    "availableInMCP": true
-  },
-  "versionId": "d3833e6b-dbf2-4e8b-9d2d-59ffdc315102",
+  "pinData": {},
   "meta": {
+    "aiBuilderAssisted": true,
+    "builderVariant": "mcp",
     "instanceId": "34a9b54f62417a818a10684adc5cbe744d94d6f1cefb2ce6025508b33f813b7a"
-  },
-  "nodeGroups": [],
-  "id": "k83mgUWuA4pXNdKi",
-  "tags": []
+  }
 }
